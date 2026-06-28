@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Waschprogramm</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Waschprogramm">
+<meta name="theme-color" content="#2c2a26">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+
+<style>
+  :root {
+    --bg: #F4F1EA;
+    --card: #ffffff;
+    --ink: #2C2A26;
+    --ink-soft: #6b6760;
+    --line: #E2DDD0;
+
+    --coral-bg: #FAECE7;   --coral-line: #D85A30; --coral-ink: #4A1B0C; --coral-sub: #993C1D;
+    --amber-bg: #FAEEDA;   --amber-line: #BA7517; --amber-ink: #412402; --amber-sub: #854F0B;
+    --teal-bg:  #E1F5EE;   --teal-line:  #0F6E56; --teal-ink:  #04342C; --teal-sub: #085041;
+    --purple-bg:#EEEDFE;   --purple-line:#534AB7; --purple-ink:#26215C; --purple-sub:#3C3489;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 8px;
+    flex-shrink: 0;
+  }
+
+  .back-btn, .reset-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--ink-soft);
+    padding: 8px 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    visibility: hidden;
+  }
+  .back-btn.show, .reset-btn.show { visibility: visible; }
+
+  .back-btn svg { width: 18px; height: 18px; }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 20px 28px;
+    max-width: 480px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .screen { display: none; flex-direction: column; gap: 18px; }
+  .screen.active { display: flex; animation: fadein .28s ease; }
+
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- Start screen ---- */
+  .start-icon-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+  .drum {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: #2f4a52;
+    border: 6px solid #dcd6c8;
+    position: relative;
+    overflow: hidden;
+  }
+  .drum::before, .drum::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    border: 4px solid #7fa8b3;
+    opacity: 0.85;
+  }
+  .drum::before { width: 64px; height: 64px; top: 12px; left: 12px; border-color: transparent #7fa8b3 #7fa8b3 transparent; }
+  .drum::after { width: 40px; height: 40px; top: 24px; left: 24px; border-color: #5b8a96 transparent transparent #5b8a96; }
+  @media (prefers-reduced-motion: no-preference) {
+    .drum { animation: spin 6s linear infinite; }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0;
+    letter-spacing: -0.2px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin: -6px 0 6px;
+    line-height: 1.4;
+  }
+
+  .question-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: center;
+    margin-bottom: -4px;
+  }
+
+  h2.question {
+    font-size: 22px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0 0 4px;
+    letter-spacing: -0.1px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .option-btn {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 18px;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .option-btn:active {
+    transform: scale(0.97);
+    background: #F0EDE5;
+  }
+  .option-btn .icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .option-btn .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .option-btn .title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .option-btn .desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .option-btn .chev {
+    margin-left: auto;
+    color: var(--line);
+    flex-shrink: 0;
+  }
+
+  /* ---- Result screen ---- */
+  .result-card {
+    border-radius: 22px;
+    padding: 26px 22px 22px;
+    border: 1px solid var(--line);
+  }
+  .result-card.coral  { background: var(--coral-bg); border-color: var(--coral-line); }
+  .result-card.amber  { background: var(--amber-bg); border-color: var(--amber-line); }
+  .result-card.teal   { background: var(--teal-bg);  border-color: var(--teal-line); }
+  .result-card.purple { background: var(--purple-bg); border-color: var(--purple-line); }
+
+  .result-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 14px;
+    background: rgba(255,255,255,0.55);
+  }
+
+  .result-card h2 {
+    font-size: 24px;
+    margin: 0 0 2px;
+  }
+  .coral h2  { color: var(--coral-ink); }
+  .amber h2  { color: var(--amber-ink); }
+  .teal h2   { color: var(--teal-ink); }
+  .purple h2 { color: var(--purple-ink); }
+
+  .result-card .sub {
+    font-size: 14px;
+    margin: 0 0 18px;
+  }
+  .coral .sub  { color: var(--coral-sub); }
+  .amber .sub  { color: var(--amber-sub); }
+  .teal .sub   { color: var(--teal-sub); }
+  .purple .sub { color: var(--purple-sub); }
+
+  .detail-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(0,0,0,0.08);
+  }
+  .detail-row:first-of-type { border-top: none; padding-top: 0; }
+  .detail-row .dicon {
+    width: 22px;
+    text-align: center;
+    font-size: 16px;
+    margin-top: 1px;
+  }
+  .detail-row .dtext {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .detail-row .dtext b { font-weight: 600; }
+  .detail-row .dtext .hint {
+    display: block;
+    font-size: 12.5px;
+    margin-top: 2px;
+  }
+  .coral .hint, .coral .dtext { color: var(--coral-ink); }
+  .amber .hint, .amber .dtext { color: var(--amber-ink); }
+  .teal .hint, .teal .dtext { color: var(--teal-ink); }
+  .purple .hint, .purple .dtext { color: var(--purple-ink); }
+  .detail-row .hint { opacity: 0.72; font-weight: 400; }
+
+  .done-btn {
+    margin-top: 22px;
+    width: 100%;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .done-btn:active { opacity: 0.85; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <button class="back-btn" id="backBtn" onclick="goBack()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    Zurück
+  </button>
+  <button class="reset-btn" id="resetBtn" onclick="goHome()">Neu</button>
+</header>
+
+<main id="main">
+
+  <!-- Screen 0: Start -->
+  <section class="screen active" data-screen="start">
+    <div class="start-icon-wrap"><div class="drum"></div></div>
+    <h1>Waschprogramm</h1>
+    <p class="subtitle">Beantworte ein, zwei kurze Fragen und du bekommst Temperatur, Dauer und das richtige Waschmittel.</p>
+    <div class="options">
+      <button class="option-btn" onclick="goTo('q1')">
+        <span class="icon" style="background:#EFEBE2;">🧺</span>
+        <span class="text">
+          <span class="title">Los geht's</span>
+          <span class="desc">Wäsche zuordnen</span>
+        </span>
+        <span class="chev">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Screen 1: Q1 -->
+  <section class="screen" data-screen="q1">
+    <p class="question-label">Frage 1 von 2</p>
+    <h2 class="question">Was möchtest du waschen?</h2>
+    <div class="options">
+      <button class="option-btn" onclick="showResult('kochwaesche')">
+        <span class="icon" style="background:#FAECE7;">🔥</span>
+        <span class="text">
+          <span class="title">Stark verschmutzt / weiß</span>
+          <span class="desc">Bettwäsche, Handtücher, Socken, Unterwäsche …</span>
+        </span>
+      </button>
+      <button class="option-btn" onclick="showResult('buntwaesche')">
+        <span class="icon" style="background:#FAEEDA;">👕</span>
+        <span class="text">
+          <span class="title">Normale Alltagskleidung</span>
+          <span class="desc">Koch- und Buntwäsche, 40 Grad</span>
+        </span>
+      </button>
+      <button class="option-btn" onclick="goTo('q2')">
+        <span class="icon" style="background:#E1F5EE;">🌸</span>
+        <span class="text">
+          <span class="title">Feinwäsche</span>
+          <span class="desc">Empfindliche Stoffe, Babykleidung</span>
+        </span>
+        <span class="chev">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Screen 2: Q2 (Feinwäsche Unterfrage) -->
+  <section class="screen" data-screen="q2">
+    <p class="question-label">Frage 2 von 2</p>
+    <h2 class="question">Was für Feinwäsche ist es?</h2>
+    <div class="options">
+      <button class="option-btn" onclick="showResult('baby')">
+        <span class="icon" style="background:#E1F5EE;">🍼</span>
+        <span class="text">
+          <span class="title">Babykleidung</span>
+          <span class="desc">Darf nicht auf 40° gewaschen werden (Etikett prüfen)</span>
+        </span>
+      </button>
+      <button class="option-btn" onclick="showResult('farbe')">
+        <span class="icon" style="background:#EEEDFE;">🎨</span>
+        <span class="text">
+          <span class="title">Sonstige Feinwäsche</span>
+          <span class="desc">Getrennt nach dunkel/bunt oder weiß/hell</span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Screen 3: Result -->
+  <section class="screen" data-screen="result">
+    <div class="result-card" id="resultCard">
+      <div class="result-icon" id="resultIcon"></div>
+      <h2 id="resultTitle"></h2>
+      <p class="sub" id="resultSubtitle"></p>
+
+      <div class="detail-row">
+        <span class="dicon">🌡️</span>
+        <span class="dtext"><b id="resultTemp"></b></span>
+      </div>
+      <div class="detail-row">
+        <span class="dicon">⏱️</span>
+        <span class="dtext"><b id="resultDuration"></b></span>
+      </div>
+      <div class="detail-row">
+        <span class="dicon">💧</span>
+        <span class="dtext"><b id="resultDetergent"></b></span>
+      </div>
+      <div class="detail-row" id="noteRow">
+        <span class="dicon">📋</span>
+        <span class="dtext" id="resultNote"></span>
+      </div>
+    </div>
+    <button class="done-btn" onclick="goHome()">Neue Wäsche prüfen</button>
+  </section>
+
+</main>
+
+<script>
+  const programs = {
+    kochwaesche: {
+      color: 'coral',
+      icon: '🔥',
+      title: 'Kochwäsche',
+      subtitle: '60 Grad Programm',
+      temp: '60 Grad',
+      duration: 'Dauer ca. 2:20 Std.',
+      detergent: 'Ariel Color oder Ariel Weiß',
+      note: 'Bettwäsche, Handtücher, Geschirrtücher, Putztücher, Unterwäsche, Socken. Manche Spucktücher — bitte Etikett prüfen.'
+    },
+    buntwaesche: {
+      color: 'amber',
+      icon: '👕',
+      title: 'Koch- und Buntwäsche',
+      subtitle: '40 Grad Programm',
+      temp: '40 Grad',
+      duration: 'Dauer ca. 2:45 Std.',
+      detergent: 'Ariel Color',
+      note: 'Für normale Alltagskleidung.'
+    },
+    baby: {
+      color: 'teal',
+      icon: '🍼',
+      title: 'Feinwäsche · Baby',
+      subtitle: '40 Grad Programm',
+      temp: '40 Grad',
+      duration: 'Dauer ca. 50 Minuten',
+      detergent: 'Ariel Sensitiv',
+      note: 'Nur Babykleidung, die nicht zwingend auf 40° gewaschen werden muss — bitte Etikett prüfen.'
+    },
+    farbe: {
+      color: 'purple',
+      icon: '🎨',
+      title: 'Feinwäsche',
+      subtitle: '30 Grad Programm',
+      temp: '30 Grad',
+      duration: 'Dauer ca. 40 Minuten (geschätzt)',
+      detergent: 'Feinwaschmittel',
+      note: 'Getrennt waschen nach dunkel/bunt und weiß/hell.'
+    }
+  };
+
+  const history = ['start'];
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.toggle('active', s.dataset.screen === name);
+    });
+    document.getElementById('backBtn').classList.toggle('show', name !== 'start');
+    document.getElementById('resetBtn').classList.toggle('show', name !== 'start');
+    window.scrollTo(0, 0);
+  }
+
+  function goTo(name) {
+    history.push(name);
+    showScreen(name);
+  }
+
+  function goBack() {
+    if (history.length > 1) {
+      history.pop();
+      showScreen(history[history.length - 1]);
+    }
+  }
+
+  function goHome() {
+    history.length = 0;
+    history.push('start');
+    showScreen('start');
+  }
+
+  function showResult(key) {
+    const p = programs[key];
+    const card = document.getElementById('resultCard');
+    card.className = 'result-card ' + p.color;
+    document.getElementById('resultIcon').textContent = p.icon;
+    document.getElementById('resultTitle').textContent = p.title;
+    document.getElementById('resultSubtitle').textContent = p.subtitle;
+    document.getElementById('resultTemp').textContent = p.temp;
+    document.getElementById('resultDuration').textContent = p.duration;
+    document.getElementById('resultDetergent').textContent = p.detergent;
+    document.getElementById('resultNote').textContent = p.note;
+    goTo('result');
+  }
+
+  // Service worker for offline support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+
+</body>
+</html>
